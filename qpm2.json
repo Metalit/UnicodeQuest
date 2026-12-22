@@ -70,10 +70,6 @@
       "versionRange": "^2.0.7",
       "qmod": "required"
     },
-    "custom-types": {
-      "versionRange": "^1.1.0",
-      "qmod": "required"
-    },
     "mod-scripts": {
       "versionRange": "^1.1.0",
       "qmod": "none"
