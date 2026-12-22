@@ -314,6 +314,7 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
     int y = SHEET_SIZE - ((row + 1) * EMOJI_SIZE);
 
     UnityEngine::Graphics::CopyTexture_Region(tex, 0, 0, 0, 0, tex->width, tex->height, currentEmojiAsset->spriteSheet, 0, 0, x, y);
+    UnityEngine::Object::Destroy(tex);
 
     // add a little bit of spacing
     right = std::min(right + (EMOJI_SIZE / 10), EMOJI_SIZE);
@@ -367,26 +368,31 @@ MAKE_HOOK_MATCH(
     FontWeight fontWeight,
     by_ref<bool> isUsingAlternativeTypeface
 ) {
-    auto result = TMP_Text_GetTextElement(self, unicode, fontAsset, fontStyle, fontWeight, isUsingAlternativeTypeface);
+    if (auto result = TMP_Text_GetTextElement(self, unicode, fontAsset, fontStyle, fontWeight, isUsingAlternativeTypeface))
+        return result;
 
-    if (!result) {
-        uint withStyle = unicode + GetStyleOffset(fontStyle);
-        logger.debug("unicode {} with style {}", unicode, withStyle);
-
-        auto glyph = PushSprite(withStyle);
-
-        DrawTexture(unicode, glyph, fontStyle);
-        currentEmojiIndex++;
-
-        TMP_SpriteCharacter* sprite;
-        currentEmojiAsset->spriteCharacterLookupTable->TryGetValue(withStyle, by_ref(sprite));
-        result = sprite;
-
-        // debug: saves whole sprite sheet
-        // auto tex = (Texture2D*) currentEmojiAsset->spriteSheet.ptr();
-        // MetaCore::Engine::WriteTexture(tex, "/sdcard/sprites.png");
+    uint withStyle = unicode + GetStyleOffset(fontStyle);
+    // Search existing styled assets as well
+    TMP_SpriteCharacter* sprite = nullptr;
+    if (rootEmojiAsset->spriteCharacterLookupTable->TryGetValue(unicode, by_ref(sprite)))
+        return sprite;
+    for (auto asset : ListW<UnityW<TMP_SpriteAsset>>(rootEmojiAsset->fallbackSpriteAssets)) {
+        if (asset->spriteCharacterLookupTable->TryGetValue(unicode, by_ref(sprite)))
+            return sprite;
     }
-    return result;
+
+    logger.debug("unicode {} with style {}", unicode, withStyle);
+
+    auto glyph = PushSprite(withStyle);
+    DrawTexture(unicode, glyph, fontStyle);
+    currentEmojiIndex++;
+
+    // debug: saves whole sprite sheet
+    // auto tex = (Texture2D*) currentEmojiAsset->spriteSheet.ptr();
+    // MetaCore::Engine::WriteTexture(tex, "/sdcard/sprites.png");
+
+    currentEmojiAsset->spriteCharacterLookupTable->TryGetValue(withStyle, by_ref(sprite));
+    return sprite;
 }
 
 MAKE_HOOK_MATCH(TMP_Text_SaveSpriteVertexInfo, &TMP_Text::SaveSpriteVertexInfo, void, TMP_Text* self, Color32 vertexColor) {
