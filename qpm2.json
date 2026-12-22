@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.schema.json",
   "configVersion": "2.0.0",
   "id": "unicode",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "additionalData": {
     "description": "Unicode and emoji support for Beat Saber on Quest",
     "author": "Metalit",
