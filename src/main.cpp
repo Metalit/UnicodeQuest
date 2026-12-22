@@ -5,7 +5,7 @@
 #include "metacore/java.hpp"
 #include "metacore/unity.hpp"
 
-#include <map>
+#include <thread>
 #include <android/bitmap.h>
 
 #include "GlobalNamespace/MainFlowCoordinator.hpp"
@@ -45,12 +45,9 @@ bool textureNeedsApply;
 TMP_SpriteAsset* rootEmojiAsset;
 TMP_SpriteAsset* currentEmojiAsset;
 
-struct ThreadGlobals {
-    jobject bitmap;
-    jobject canvas;
-    jobject paint;
-};
-std::map<std::thread::id, ThreadGlobals> jobjects = {};
+thread_local jobject bitmap = nullptr;
+thread_local jobject canvas = nullptr;
+thread_local jobject paint = nullptr;
 
 std::string utf8ToInt(int unicode) {
     std::stringstream strm;
@@ -161,11 +158,8 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
     auto env = Java::GetEnv();
 
     auto id = std::this_thread::get_id();
-    if (!jobjects.contains(id))
-        jobjects[id] = {};
-    auto& globals = jobjects[id];
 
-    if (!globals.bitmap) {
+    if (!bitmap) {
         logger.debug("creating bitmap for thread {}", std::hash<std::thread::id>{}(id));
         Java::JNIFrame frame(env, 8);
 
@@ -178,16 +172,16 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
             EMOJI_SIZE,
             config
         );
-        globals.bitmap = env->NewGlobalRef(tmpBitmap);
+        bitmap = env->NewGlobalRef(tmpBitmap);
     }
-    if (!globals.canvas) {
+    if (!canvas) {
         logger.debug("creating canvas for thread {}", std::hash<std::thread::id>{}(id));
         Java::JNIFrame frame(env, 4);
 
-        auto tmpCanvas = Java::NewObject(env, {"android/graphics/Canvas"}, "(Landroid/graphics/Bitmap;)V", globals.bitmap);
-        globals.canvas = env->NewGlobalRef(tmpCanvas);
+        auto tmpCanvas = Java::NewObject(env, {"android/graphics/Canvas"}, "(Landroid/graphics/Bitmap;)V", bitmap);
+        canvas = env->NewGlobalRef(tmpCanvas);
     }
-    if (!globals.paint) {
+    if (!paint) {
         logger.debug("creating paint for thread {}", std::hash<std::thread::id>{}(id));
         Java::JNIFrame frame(env, 8);
 
@@ -195,12 +189,12 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
         Java::RunMethod(env, tmpPaint, {"setTextSize", "(F)V"}, (float) EMOJI_SIZE * 0.75);
         Java::RunMethod(env, tmpPaint, {"setAntiAlias", "(Z)V"}, true);
         Java::RunMethod(env, tmpPaint, {"setARGB", "(IIII)V"}, 255, 255, 255, 255);
-        globals.paint = env->NewGlobalRef(tmpPaint);
+        paint = env->NewGlobalRef(tmpPaint);
     }
 
     Java::JNIFrame frame(env, 24);
 
-    Java::RunMethod(env, globals.bitmap, {"eraseColor", "(I)V"}, 0);
+    Java::RunMethod(env, bitmap, {"eraseColor", "(I)V"}, 0);
 
     auto defaultTypeface = Java::GetField<jobject>(env, {"android/graphics/Typeface"}, {"DEFAULT", "Landroid/graphics/Typeface;"});
     auto typeface = Java::RunMethod<jobject>(
@@ -211,10 +205,10 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
         GetTypefaceStyle(fontStyle)
     );
 
-    Java::RunMethod<jobject>(env, globals.paint, {"setTypeface", "(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"}, typeface);
+    Java::RunMethod<jobject>(env, paint, {"setTypeface", "(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"}, typeface);
 
-    Java::RunMethod(env, globals.paint, {"setUnderlineText", "(Z)V"}, fontStyle & FontStyles::Underline);
-    Java::RunMethod(env, globals.paint, {"setStrikeThruText", "(Z)V"}, fontStyle & FontStyles::Strikethrough);
+    Java::RunMethod(env, paint, {"setUnderlineText", "(Z)V"}, fontStyle & FontStyles::Underline);
+    Java::RunMethod(env, paint, {"setStrikeThruText", "(Z)V"}, fontStyle & FontStyles::Strikethrough);
 
     jstring str;
     int l = 1;
@@ -233,15 +227,7 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
     }
 
     Java::RunMethod(
-        env,
-        globals.canvas,
-        {"drawText", "(Ljava/lang/String;IIFFLandroid/graphics/Paint;)V"},
-        str,
-        0,
-        l,
-        (float) 0,
-        (float) EMOJI_SIZE * 0.8,
-        globals.paint
+        env, canvas, {"drawText", "(Ljava/lang/String;IIFFLandroid/graphics/Paint;)V"}, str, 0, l, (float) 0, (float) EMOJI_SIZE * 0.8, paint
     );
 
     // debug: saves bitmap with drawn text
@@ -251,7 +237,7 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
     //     auto fOut = Java::NewObject(env, {"java/io/FileOutputStream"}, "(Ljava/lang/String;)V", env->NewStringUTF("/sdcard/bitmap.png"));
     //     auto cmp = Java::GetField<jobject>(env, {"android/graphics/Bitmap$CompressFormat"}, {"PNG", "Landroid/graphics/Bitmap$CompressFormat;"});
     //     Java::RunMethod<bool>(
-    //         env, globals.bitmap, {"compress", "(Landroid/graphics/Bitmap$CompressFormat;ILjava/io/OutputStream;)Z"}, cmp, 100, fOut
+    //         env, bitmap, {"compress", "(Landroid/graphics/Bitmap$CompressFormat;ILjava/io/OutputStream;)Z"}, cmp, 100, fOut
     //     );
     //     saved = true;
     // }
@@ -259,7 +245,7 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
     frame.pop();
 
     uint32_t* pixels = nullptr;
-    AndroidBitmap_lockPixels(env, globals.bitmap, (void**) &pixels);
+    AndroidBitmap_lockPixels(env, bitmap, (void**) &pixels);
 
     // ARGB8888: 4 sets of 8 bits per pixel
     int pixelsSizeU32 = EMOJI_SIZE * EMOJI_SIZE;
@@ -292,7 +278,7 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
             upper = row;
     }
 
-    AndroidBitmap_unlockPixels(env, globals.bitmap);
+    AndroidBitmap_unlockPixels(env, bitmap);
 
     auto tex = Texture2D::New_ctor(EMOJI_SIZE, EMOJI_SIZE, TextureFormat::RGBA32, false);
     tex->LoadRawTextureData(flippedPixels, pixelsSizeU32 * 4);  // size in uint8_t*
