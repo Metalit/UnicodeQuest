@@ -56,7 +56,7 @@ target_include_directories(${COMPILE_ID} PRIVATE ${INCLUDE_DIR})
 target_include_directories(${COMPILE_ID} PRIVATE ${SHARED_DIR})
 
 # Link necessary Android libraries
-target_link_libraries(${COMPILE_ID} PRIVATE -llog)
+target_link_libraries(${COMPILE_ID} PRIVATE -llog -ljnigraphics)
 
 # Add any extra definitions from the build script
 apply_build_definitions(${COMPILE_ID})

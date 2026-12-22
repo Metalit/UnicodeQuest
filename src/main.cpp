@@ -6,7 +6,6 @@
 #include "metacore/unity.hpp"
 
 #include <map>
-#include <GLES3/gl32.h>
 #include <android/bitmap.h>
 
 #include "GlobalNamespace/MainFlowCoordinator.hpp"
@@ -409,7 +408,7 @@ MAKE_HOOK_MATCH(TMP_Text_SaveSpriteVertexInfo, &TMP_Text::SaveSpriteVertexInfo, 
         self->m_tintSprite = *tintState;
 }
 
-extern "C" void setup(CModInfo* info) {
+extern "C" __attribute__((visibility("default"))) void setup(CModInfo* info) {
     info->id = MOD_ID;
     info->version = VERSION;
     modInfo.assign(*info);
@@ -419,7 +418,7 @@ extern "C" void setup(CModInfo* info) {
     logger.info("Completed setup!");
 }
 
-extern "C" void late_load() {
+extern "C" __attribute__((visibility("default"))) void late_load() {
     logger.info("Installing hooks...");
     INSTALL_HOOK(logger, MainFlowCoordinator_DidActivate);
     INSTALL_HOOK(logger, TMP_Text_GetTextElement);
