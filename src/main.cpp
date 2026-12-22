@@ -1,9 +1,9 @@
 #include "main.hpp"
 
-#include "beatsaber-hook/shared/hooking.hpp"
-#include "beatsaber-hook/shared/listw.hpp"
-#include "metacore/shared/java.hpp"
-#include "metacore/shared/unity.hpp"
+#include "beatsaber-hook/hooking.hpp"
+#include "beatsaber-hook/listw.hpp"
+#include "metacore/java.hpp"
+#include "metacore/unity.hpp"
 
 #include <map>
 #include <GLES3/gl32.h>

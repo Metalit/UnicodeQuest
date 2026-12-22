@@ -1,8 +1,5 @@
 name: Build
 
-env:
-  module_id: unicode
-
 on:
   workflow_dispatch:
   push:
@@ -22,53 +19,45 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         name: Checkout
         with:
           submodules: true
           lfs: true
 
-      - name: Setup QPM
-        uses: Fernthedev/qpm-action@v1
+      - name: Setup QPM2
+        uses: Fernthedev/qpm-action@v2
         with:
-          workflow_token: ${{ secrets.GITHUB_TOKEN }}
-          restore: true
-          resolve_ndk: true
           cache: true
 
       - name: Build & Create QMOD
         run: |
-          cd ${GITHUB_WORKSPACE}
-          qpm qmod zip
-
-      - name: Get Output Names
-        id: names
-        run: |
-          pattern="*.qmod"
-          files=( $pattern )
-          echo QMOD="${files[0]}" >> $GITHUB_OUTPUT
-          cd build
-          pattern="lib${module_id}*.so"
-          files=( $pattern )
-          echo LIB="${files[0]}" >> $GITHUB_OUTPUT
+          qpm2 qmod zip
+          unzip -p Unicode.qmod mod.json | jq -e --slurpfile qpm qpm2.json --slurpfile lock qpm2.shared.json '
+            $lock[0].restoredDependencies["bs-cordl"].restoredEnv as $game |
+            .packageId == $game.QMOD_GAME_ID and .packageId == "com.beatgames.beatsaber" and
+            .packageVersion == $game.QMOD_GAME_VERSION and (.packageVersion | length) > 0 and
+            .lateModFiles == ["libunicode.so"] and
+            ([.dependencies[] | select(.required and .downloadIfMissing) | .id] | sort) ==
+            ([$qpm[0].dependencies | to_entries[] | select(.value.qmod == "required") | .key] | sort)'
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.names.outputs.LIB }}
-          path: ./build/${{ steps.names.outputs.LIB }}
+          name: libunicode.so
+          path: ./build/libunicode.so
           if-no-files-found: error
 
       - name: Upload Debug Artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: debug_${{ steps.names.outputs.LIB }}
-          path: ./build/debug/${{ steps.names.outputs.LIB }}
+          name: debug_libunicode.so
+          path: ./build/debug/libunicode.so
           if-no-files-found: error
 
       - name: Upload QMOD Artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.names.outputs.QMOD }}
-          path: ./${{ steps.names.outputs.QMOD }}
+          name: Unicode.qmod
+          path: ./Unicode.qmod
           if-no-files-found: error
