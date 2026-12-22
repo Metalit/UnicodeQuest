@@ -37,8 +37,9 @@ namespace Java = MetaCore::Java;
 bool added = false;
 
 constexpr int EMOJI_SIZE = 108;
+constexpr int EMOJI_PAD = 1;
 constexpr int SHEET_TILES = 10;
-constexpr int SHEET_SIZE = SHEET_TILES * EMOJI_SIZE;
+constexpr int SHEET_SIZE = EMOJI_PAD + SHEET_TILES * (EMOJI_SIZE + EMOJI_PAD);
 
 int currentEmojiIndex;
 bool textureNeedsApply;
@@ -132,9 +133,8 @@ TMP_SpriteGlyph* PushSprite(int unicode) {
     int row = currentEmojiIndex / SHEET_TILES;
 
     auto glyph = TMP_SpriteGlyph::New_ctor();
+    // Important to set before use
     glyph->index = currentEmojiIndex;
-    glyph->metrics = TextCore::GlyphMetrics(EMOJI_SIZE, EMOJI_SIZE, 0.25 * EMOJI_SIZE, 0.75 * EMOJI_SIZE, EMOJI_SIZE);
-    glyph->glyphRect = TextCore::GlyphRect(column * EMOJI_SIZE, SHEET_SIZE - ((row + 1) * EMOJI_SIZE), EMOJI_SIZE, EMOJI_SIZE);
 
     if (!currentEmojiAsset->m_GlyphTable)
         currentEmojiAsset->m_GlyphTable = ListW<TMP_SpriteGlyph*>::New();
@@ -295,10 +295,10 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
 
     int column = currentEmojiIndex % SHEET_TILES;
     int row = currentEmojiIndex / SHEET_TILES;
-    int x = column * EMOJI_SIZE;
-    int y = SHEET_SIZE - ((row + 1) * EMOJI_SIZE);
+    int x = EMOJI_PAD + column * (EMOJI_SIZE + EMOJI_PAD);
+    int y = SHEET_SIZE - (EMOJI_PAD + (row + 1) * (EMOJI_SIZE + EMOJI_PAD));
 
-    UnityEngine::Graphics::CopyTexture_Region(tex, 0, 0, 0, 0, tex->width, tex->height, currentEmojiAsset->spriteSheet, 0, 0, x, y);
+    UnityEngine::Graphics::CopyTexture_Region(tex, 0, 0, 0, 0, EMOJI_SIZE, EMOJI_SIZE, currentEmojiAsset->spriteSheet, 0, 0, x, y);
     UnityEngine::Object::Destroy(tex);
 
     // add a little bit of spacing
