@@ -118,6 +118,9 @@ TMP_SpriteAsset* CreateSpriteAsset() {
     spriteAsset->material = Object::Instantiate(mat);
     spriteAsset->material->mainTexture = spriteAsset->spriteSheet;
 
+    // TMP upgrades a new sprite asset on its first lookup and rebuilds the tables.
+    // Do this while the page is empty so the upgrade cannot discard its first glyph.
+    spriteAsset->UpdateLookupTables();
     return spriteAsset;
 }
 
