@@ -207,8 +207,8 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
 
     Java::RunMethod<jobject>(env, paint, {"setTypeface", "(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"}, typeface);
 
-    Java::RunMethod(env, paint, {"setUnderlineText", "(Z)V"}, fontStyle & FontStyles::Underline);
-    Java::RunMethod(env, paint, {"setStrikeThruText", "(Z)V"}, fontStyle & FontStyles::Strikethrough);
+    Java::RunMethod(env, paint, {"setUnderlineText", "(Z)V"}, (bool) (fontStyle & FontStyles::Underline));
+    Java::RunMethod(env, paint, {"setStrikeThruText", "(Z)V"}, (bool) (fontStyle & FontStyles::Strikethrough));
 
     jstring str;
     int l = 1;
