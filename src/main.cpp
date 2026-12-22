@@ -106,8 +106,7 @@ int GetTypefaceStyle(FontStyles fontStyle) {
 
 TMP_SpriteAsset* CreateSpriteAsset() {
     auto texture = Texture2D::New_ctor(SHEET_SIZE, SHEET_SIZE, TextureFormat::RGBA32, false);
-    std::vector<uint32_t> clearPixels(SHEET_SIZE * SHEET_SIZE, 0);
-    texture->LoadRawTextureData(clearPixels.data(), clearPixels.size() * sizeof(uint32_t));
+    std::memset(texture->GetWritableImageData(0).ToPointer(), 0, texture->GetImageDataSize());
     texture->Apply();
 
     auto spriteAsset = ScriptableObject::CreateInstance<TMP_SpriteAsset*>();
