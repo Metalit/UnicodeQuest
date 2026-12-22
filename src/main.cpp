@@ -5,6 +5,7 @@
 #include "metacore/java.hpp"
 #include "metacore/unity.hpp"
 
+#include <cstring>
 #include <map>
 #include <android/bitmap.h>
 
@@ -38,7 +39,9 @@ bool added = false;
 
 constexpr int EMOJI_SIZE = 108;
 constexpr int SHEET_TILES = 10;
-constexpr int SHEET_SIZE = SHEET_TILES * EMOJI_SIZE;
+constexpr int TILE_PADDING = 1;
+constexpr int TILE_STRIDE = EMOJI_SIZE + TILE_PADDING;
+constexpr int SHEET_SIZE = SHEET_TILES * TILE_STRIDE + TILE_PADDING;
 
 int currentEmojiIndex;
 bool textureNeedsApply;
@@ -108,6 +111,9 @@ int GetTypefaceStyle(FontStyles fontStyle) {
 
 TMP_SpriteAsset* CreateSpriteAsset() {
     auto texture = Texture2D::New_ctor(SHEET_SIZE, SHEET_SIZE, TextureFormat::RGBA32, false);
+    // Bilinear sampling reaches into the one-pixel gaps. Clear them before copying glyphs.
+    std::memset(texture->GetWritableImageData(0).ToPointer(), 0, texture->GetImageDataSize());
+    texture->Apply(false, false);
 
     auto spriteAsset = ScriptableObject::CreateInstance<TMP_SpriteAsset*>();
     spriteAsset->fallbackSpriteAssets = ListW<UnityW<TMP_SpriteAsset>>::New();
@@ -137,7 +143,7 @@ TMP_SpriteGlyph* PushSprite(int unicode) {
     auto glyph = TMP_SpriteGlyph::New_ctor();
     glyph->index = currentEmojiIndex;
     glyph->metrics = TextCore::GlyphMetrics(EMOJI_SIZE, EMOJI_SIZE, 0.25 * EMOJI_SIZE, 0.75 * EMOJI_SIZE, EMOJI_SIZE);
-    glyph->glyphRect = TextCore::GlyphRect(column * EMOJI_SIZE, SHEET_SIZE - ((row + 1) * EMOJI_SIZE), EMOJI_SIZE, EMOJI_SIZE);
+    glyph->glyphRect = TextCore::GlyphRect(TILE_PADDING + column * TILE_STRIDE, SHEET_SIZE - (row + 1) * TILE_STRIDE, EMOJI_SIZE, EMOJI_SIZE);
 
     if (!currentEmojiAsset->m_GlyphTable)
         currentEmojiAsset->m_GlyphTable = ListW<TMP_SpriteGlyph*>::New();
@@ -307,10 +313,9 @@ void DrawTexture(uint unicode, TMP_SpriteGlyph* glyph, FontStyles fontStyle) {
     //     logger.info("l {} r {} b {} t {}", left, right, lower, upper);
     // }
 
-    int column = currentEmojiIndex % SHEET_TILES;
-    int row = currentEmojiIndex / SHEET_TILES;
-    int x = column * EMOJI_SIZE;
-    int y = SHEET_SIZE - ((row + 1) * EMOJI_SIZE);
+    auto tile = glyph->glyphRect;
+    int x = tile.x;
+    int y = tile.y;
 
     UnityEngine::Graphics::CopyTexture_Region(tex, 0, 0, 0, 0, tex->width, tex->height, currentEmojiAsset->spriteSheet, 0, 0, x, y);
     UnityEngine::Object::Destroy(tex);
