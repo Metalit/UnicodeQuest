@@ -373,10 +373,10 @@ MAKE_HOOK_MATCH(
     uint withStyle = unicode + GetStyleOffset(fontStyle);
     // Search existing styled assets as well
     TMP_SpriteCharacter* sprite = nullptr;
-    if (rootEmojiAsset->spriteCharacterLookupTable->TryGetValue(unicode, by_ref(sprite)))
+    if (rootEmojiAsset->spriteCharacterLookupTable->TryGetValue(withStyle, by_ref(sprite)))
         return sprite;
     for (auto asset : ListW<UnityW<TMP_SpriteAsset>>(rootEmojiAsset->fallbackSpriteAssets)) {
-        if (asset->spriteCharacterLookupTable->TryGetValue(unicode, by_ref(sprite)))
+        if (asset->spriteCharacterLookupTable->TryGetValue(withStyle, by_ref(sprite)))
             return sprite;
     }
 
