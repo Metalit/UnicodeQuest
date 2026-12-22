@@ -1,9 +1,12 @@
 {
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.schema.json",
   "configVersion": "2.0.0",
   "id": "unicode",
   "version": "0.1.9",
   "additionalData": {
     "description": "Unicode and emoji support for Beat Saber on Quest",
+    "author": "Metalit",
+    "license": "MIT",
     "url": "https://github.com/Metalit/UnicodeQuest"
   },
   "workspace": {
@@ -12,7 +15,9 @@
         "python ./extern/includes/mod-scripts/build.py $0:?"
       ],
       "copy": [
-        "python ./extern/includes/mod-scripts/cpy.py $0:?"
+        "qpm2 s build",
+        "python ./extern/includes/mod-scripts/cpy.py $0:?",
+        "qpm2 s restart"
       ],
       "debug": [
         "python ./extern/includes/mod-scripts/debug.py $0:?"
@@ -68,9 +73,7 @@
     "custom-types": {
       "versionRange": "^1.1.0",
       "qmod": "required"
-    }
-  },
-  "devDependencies": {
+    },
     "mod-scripts": {
       "versionRange": "^1.1.0",
       "qmod": "none"
@@ -80,6 +83,7 @@
       "qmod": "none"
     }
   },
+  "devDependencies": {},
   "dependenciesDirectory": "extern",
   "sharedDirectory": "shared"
 }

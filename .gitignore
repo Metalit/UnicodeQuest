@@ -9,18 +9,19 @@
 extern/
 ndkpath.txt
 toolchain.json
-qpm.settings.json
 mod.json
 
 # Build outputs and artifacts
 build/
 *.zip
 *.qmod
+*.qpkg
 
 # Script outputs and artifacts
 *.txt
 *.log
 *.html
+*.dat
 
 # Exceptions
 !CMakeLists.txt

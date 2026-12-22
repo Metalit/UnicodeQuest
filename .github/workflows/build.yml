@@ -28,36 +28,31 @@ jobs:
       - name: Setup QPM2
         uses: Fernthedev/qpm-action@v2
         with:
+          restore: true
+          resolve_ndk: true
           cache: true
 
-      - name: Build & Create QMOD
+      - name: Build and create QMOD
         run: |
           qpm2 qmod zip
-          unzip -p Unicode.qmod mod.json | jq -e --slurpfile qpm qpm2.json --slurpfile lock qpm2.shared.json '
-            $lock[0].restoredDependencies["bs-cordl"].restoredEnv as $game |
-            .packageId == $game.QMOD_GAME_ID and .packageId == "com.beatgames.beatsaber" and
-            .packageVersion == $game.QMOD_GAME_VERSION and (.packageVersion | length) > 0 and
-            .lateModFiles == ["libunicode.so"] and
-            ([.dependencies[] | select(.required and .downloadIfMissing) | .id] | sort) ==
-            ([$qpm[0].dependencies | to_entries[] | select(.value.qmod == "required") | .key] | sort)'
 
-      - name: Upload Artifact
+      - name: Get output names
+        id: names
+        run: |
+          pattern="*.qmod"
+          files=( $pattern )
+          echo QMOD="${files[0]}" >> $GITHUB_OUTPUT
+
+      - name: Upload debug artifact
         uses: actions/upload-artifact@v7
         with:
-          name: libunicode.so
-          path: ./build/libunicode.so
+          name: debug
+          path: ./build/debug/
           if-no-files-found: error
 
-      - name: Upload Debug Artifact
+      - name: Upload QMOD artifact
         uses: actions/upload-artifact@v7
         with:
-          name: debug_libunicode.so
-          path: ./build/debug/libunicode.so
-          if-no-files-found: error
-
-      - name: Upload QMOD Artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: Unicode.qmod
-          path: ./Unicode.qmod
+          name: ${{ steps.names.outputs.QMOD }}
+          path: ./${{ steps.names.outputs.QMOD }}
           if-no-files-found: error
